@@ -141,9 +141,13 @@ Following the list of node parameters:
 
 The launch file `ldlidar_rviz2.launch.py` starts the `ldlidar_node` node, the `lifecycle_manager` node, and a preconfigured instance of RViz2 to display the 2D laser scan provided by the LDRobot sensors. This is an example to demonstrate how to correctly setup RViz2 to be used with the `ldlidar_node` node.
 
-Open a terminal console and enter the following command:
+Open a terminal console, source ROS 2 and the workspace where the package is built, and start the launch file:
 
+    source /opt/ros/<distro>/setup.bash
+    source <workspace>/install/setup.bash
     ros2 launch ldlidar_node ldlidar_rviz2.launch.py
+
+The scan is published on `/ldlidar_node/scan`. If RViz2 opens but shows no points, set **Fixed Frame** to `ldlidar_link` and check that the LaserScan display uses that topic. To stop everything, close RViz2 and press `Ctrl+C` in the terminal.
 
 ![Rviz2](./images/ldlidar_rviz2.png)
 

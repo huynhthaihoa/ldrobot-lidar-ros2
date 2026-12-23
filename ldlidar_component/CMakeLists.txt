@@ -71,6 +71,10 @@ if(ROS2_FOUND)
   elseif(${FOUND_ROS2_DISTRO} STREQUAL "jazzy")
     message(STATUS "* ROS2 ${FOUND_ROS2_DISTRO} is officially supported by this package.")
     add_definitions(-DFOUND_JAZZY)
+  elseif(${FOUND_ROS2_DISTRO} STREQUAL "lyrical")
+    # Not listed upstream; the distro defines are not used by the code, so lyrical is treated like jazzy.
+    message(STATUS "* ROS2 ${FOUND_ROS2_DISTRO} is not officially supported by this package, building anyway.")
+    add_definitions(-DFOUND_JAZZY)
   #elseif(${FOUND_ROS2_DISTRO} STREQUAL "rolling")
   #  message(STATUS "* ROS2 ${FOUND_ROS2_DISTRO} is officially supported by this package.")
   #  add_definitions(-DFOUND_ROLLING)
@@ -102,7 +106,9 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp_lifecycle REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(lifecycle_msgs REQUIRED)
 find_package(nav2_util REQUIRED)
+find_package(nav2_ros_common QUIET)  # Lyrical and newer: nav2::LifecycleNode lives here
 find_package(nav2_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
@@ -191,9 +197,26 @@ target_link_libraries(${PROJECT_NAME}
 target_compile_definitions(${PROJECT_NAME}
     PRIVATE "COMPOSITION_BUILDING_DLL"
 )
-ament_target_dependencies(${PROJECT_NAME}
-    ${DEPENDENCIES}
-)
+if(COMMAND ament_target_dependencies)
+  ament_target_dependencies(${PROJECT_NAME}
+      ${DEPENDENCIES}
+  )
+else()
+  # ament_target_dependencies() was removed in ROS 2 Lyrical: link the imported targets instead.
+  target_link_libraries(${PROJECT_NAME}
+      rclcpp_lifecycle::rclcpp_lifecycle
+      rclcpp::rclcpp
+      rclcpp_components::component
+      lifecycle_msgs::lifecycle_msgs
+      std_msgs::std_msgs
+      sensor_msgs::sensor_msgs
+      diagnostic_msgs::diagnostic_msgs
+      diagnostic_updater::diagnostic_updater
+      nav2_util::nav2_util_core
+      $<$<BOOL:${nav2_ros_common_FOUND}>:nav2_ros_common::nav2_ros_common>
+      nav2_msgs::nav2_msgs
+  )
+endif()
 
 rclcpp_components_register_nodes(${PROJECT_NAME} "ldlidar::LdLidarComponent")
 set(node_plugins "${node_plugins}ldlidar::LdLidarComponent;$<TARGET_FILE:${PROJECT_NAME}>\n")
